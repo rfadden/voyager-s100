@@ -79,7 +79,7 @@
     </p>
 
     <div class="diagram-panel">
-      <svg viewBox="0 0 820 330" role="img" aria-label="64K Memory Map showing TinyOS in high EPROM, variable area, Trampoline at TPA ceiling, 62976-byte TPA, and low-memory CP/M vectors at 0000h and 0005h">
+      <svg viewBox="0 0 880 330" role="img" aria-label="64K Memory Map showing TinyOS in high EPROM, variable area, Trampoline at TPA ceiling, 62976-byte TPA, and low-memory CP/M vectors at 0000h and 0005h">
         <defs>
           <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--cyan-bright)"/>
@@ -90,37 +90,37 @@
         </defs>
 
         <!-- Memory Stack -->
-        <rect x="60" y="18" width="370" height="72" rx="6" fill="var(--cyan-soft)" stroke="var(--cyan)" stroke-width="2"/>
-        <text x="78" y="42" fill="var(--text-strong)" font-size="14" font-weight="700">TinyOS Kernel (~1.1 KB in 2K EPROM)</text>
-        <text x="78" y="62" fill="var(--cyan-bright)" font-family="var(--font-mono)" font-size="12">BDOS Entry (~+300 bytes into EPROM)</text>
-        <text x="78" y="80" fill="var(--muted)" font-size="11.5">Top of 64K address space (e.g., F000h–F7FFh or F800h–FFFFh)</text>
+        <rect x="40" y="18" width="460" height="72" rx="6" fill="var(--cyan-soft)" stroke="var(--cyan)" stroke-width="2"/>
+        <text x="58" y="42" fill="var(--text-strong)" font-size="14" font-weight="700">TinyOS Kernel (~1.1 KB in 2K EPROM)</text>
+        <text x="58" y="62" fill="var(--cyan-bright)" font-family="var(--font-mono)" font-size="12">BDOS Entry (~+300 bytes into EPROM)</text>
+        <text x="58" y="80" fill="var(--muted)" font-size="11.5">Top of 64K address space (e.g., F000h–F7FFh or F800h–FFFFh)</text>
 
-        <rect x="60" y="96" width="370" height="36" rx="5" fill="var(--surface-2)" stroke="var(--border-strong)"/>
-        <text x="78" y="119" fill="var(--text)" font-size="13" font-weight="600">TinyOS Variables &amp; Buffers (~256 Bytes)</text>
+        <rect x="40" y="96" width="460" height="36" rx="5" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <text x="58" y="119" fill="var(--text)" font-size="13" font-weight="600">TinyOS Variables &amp; Buffers (~256 Bytes)</text>
 
-        <rect x="60" y="138" width="370" height="38" rx="5" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2"/>
-        <text x="78" y="162" fill="var(--amber)" font-family="var(--font-mono)" font-size="13" font-weight="700">TRAMPOLINE: JMP TinyOS_BDOS  &larr; True TPA Ceiling</text>
+        <rect x="40" y="138" width="460" height="38" rx="5" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2"/>
+        <text x="58" y="162" fill="var(--amber)" font-family="var(--font-mono)" font-size="12.5" font-weight="700">TRAMPOLINE: JMP TinyOS_BDOS  &larr; True TPA Ceiling</text>
 
-        <rect x="60" y="182" width="370" height="84" rx="6" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2"/>
-        <text x="78" y="212" fill="var(--text-strong)" font-size="15" font-weight="700">Transient Program Area (TPA)</text>
-        <text x="78" y="234" fill="var(--green)" font-family="var(--font-mono)" font-size="13" font-weight="700">62,976 Bytes Available (0100h &rarr; Trampoline)</text>
-        <text x="78" y="254" fill="var(--muted)" font-size="11.5">Standard CP/M 2.2 .COM programs run unmodified; stack grows down safely</text>
+        <rect x="40" y="182" width="460" height="84" rx="6" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2"/>
+        <text x="58" y="212" fill="var(--text-strong)" font-size="15" font-weight="700">Transient Program Area (TPA)</text>
+        <text x="58" y="234" fill="var(--green)" font-family="var(--font-mono)" font-size="13" font-weight="700">62,976 Bytes Available (0100h &rarr; Trampoline)</text>
+        <text x="58" y="254" fill="var(--muted)" font-size="11.5">Unmodified CP/M 2.2 .COM apps; stack grows downward safely</text>
 
-        <rect x="60" y="272" width="370" height="44" rx="5" fill="var(--surface-2)" stroke="var(--border-strong)"/>
-        <text x="78" y="291" fill="var(--text-strong)" font-family="var(--font-mono)" font-size="12">0005h: JMP TRAMPOLINE   (BDOS vector + TPA size)</text>
-        <text x="78" y="308" fill="var(--muted)" font-family="var(--font-mono)" font-size="12">0000h: JMP WARM_BOOT    (Program exit + BIOS table)</text>
+        <rect x="40" y="272" width="460" height="44" rx="5" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <text x="58" y="291" fill="var(--text-strong)" font-family="var(--font-mono)" font-size="12">0005h: JMP TRAMPOLINE   (BDOS vector + TPA size)</text>
+        <text x="58" y="308" fill="var(--muted)" font-family="var(--font-mono)" font-size="12">0000h: JMP WARM_BOOT    (Program exit + BIOS table)</text>
 
         <!-- Call Path Arrows on Right -->
-        <path d="M 432 287 L 535 287 L 535 162 L 436 162" fill="none" stroke="var(--amber)" stroke-width="2.2" marker-end="url(#arr-a)"/>
-        <text x="548" y="220" fill="var(--amber)" font-size="12.5" font-weight="700">1. App reads 0005h</text>
-        <text x="548" y="238" fill="var(--muted)" font-size="11.5">Sees true TPA ceiling,</text>
-        <text x="548" y="254" fill="var(--muted)" font-size="11.5">sets stack safely below</text>
-        <text x="548" y="270" fill="var(--muted)" font-size="11.5">TinyOS variables.</text>
+        <path d="M 502 287 L 598 287 L 598 164 L 506 164" fill="none" stroke="var(--amber)" stroke-width="2.2" marker-end="url(#arr-a)"/>
+        <text x="614" y="218" fill="var(--amber)" font-size="12.5" font-weight="700">1. App reads 0005h</text>
+        <text x="614" y="236" fill="var(--muted)" font-size="11.5">Sees true TPA ceiling,</text>
+        <text x="614" y="252" fill="var(--muted)" font-size="11.5">sets stack safely below</text>
+        <text x="614" y="268" fill="var(--muted)" font-size="11.5">TinyOS variables.</text>
 
-        <path d="M 432 150 L 535 150 L 535 58 L 436 58" fill="none" stroke="var(--cyan-bright)" stroke-width="2.2" marker-end="url(#arr-t)"/>
-        <text x="548" y="96" fill="var(--cyan-bright)" font-size="12.5" font-weight="700">2. Trampoline bounces</text>
-        <text x="548" y="114" fill="var(--muted)" font-size="11.5">Transfers control into</text>
-        <text x="548" y="130" fill="var(--muted)" font-size="11.5">TinyOS BDOS in EPROM.</text>
+        <path d="M 502 150 L 598 150 L 598 58 L 506 58" fill="none" stroke="var(--cyan-bright)" stroke-width="2.2" marker-end="url(#arr-t)"/>
+        <text x="614" y="96" fill="var(--cyan-bright)" font-size="12.5" font-weight="700">2. Trampoline bounces</text>
+        <text x="614" y="114" fill="var(--muted)" font-size="11.5">Transfers control into</text>
+        <text x="614" y="130" fill="var(--muted)" font-size="11.5">TinyOS BDOS in EPROM.</text>
       </svg>
       <p class="diagram-caption">
         Separating the reported TPA ceiling from the EPROM BDOS entry lets TinyOS stay in ROM while preserving full CP/M 2.2 compatibility.
