@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Architecture — Voyager S-100</title>
+  <meta name="description" content="How Voyager splits responsibilities across TinyOS in EPROM, the Teensy 4.1 hardware bridge, and the C++ Host Archipelago.">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/site.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">V1</span>
+      <span>Voyager <span class="brand-sub">S-100</span></span>
+    </a>
+    <div class="nav-wrap">
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="architecture.html" class="active">Architecture</a>
+        <a href="hardware.html">Rev 1 Hardware</a>
+        <a href="graphics.html">Color Display</a>
+        <a href="getting-started.html">Setup Guide</a>
+        <a href="loaner.html">Loaner Program</a>
+      </nav>
+      <button type="button" class="theme-btn" id="theme-toggle">Light Mode</button>
+      <button type="button" class="menu-btn" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <span class="eyebrow">System Design</span>
+    <h1>System Architecture</h1>
+    <p class="lead">
+      Voyager spans three very different compute environments — a 2 MHz 8080/Z80, a 600 MHz Teensy 4.1
+      microcontroller, and a multi-process C++ workstation host — held together by one governing rule:
+      keep every layer as simple as its job allows.
+    </p>
+  </section>
+
+  <nav class="jump-bar" aria-label="On this page">
+    <a href="#tinyos">TinyOS &amp; The Trampoline</a>
+    <a href="#teensy">Teensy 4.1 Bridge</a>
+    <a href="#archipelago">Host PC Archipelago</a>
+    <a href="#ousterhout">Ousterhout Front End</a>
+    <a href="#multi-cpu">Universal Multi-CPU Explorer</a>
+    <a href="#roadmap">Roadmap</a>
+  </nav>
+
+  <section id="tinyos">
+    <h2>1. The S-100 Side: TinyOS &amp; The Trampoline</h2>
+    <p>
+      On the vintage computer, code size is a hard architectural constraint. <code>TinyOS</code> fits
+      in roughly <strong>1,100 bytes</strong> inside a 2K EPROM at the top of memory (the Rev 1 board
+      also accepts 4K and 8K EPROMs). Because no resident CP/M CCP, BDOS, or BIOS occupies RAM, an
+      unmodified CP/M 2.2 application loading at <code>0100h</code> receives an unusually large
+      <strong>62,976-byte Transient Program Area (TPA)</strong>.
+    </p>
+    <p>
+      Achieving transparent CP/M 2.2 compatibility from an EPROM kernel requires solving a subtle
+      memory-layout rule. In CP/M, the jump vector at <code>0005h</code> performs two jobs at once:
+      it is the BDOS call entry point, <em>and</em> applications read its target address to discover
+      the top of available RAM and place their stack just below it. Because TinyOS's actual BDOS
+      entry sits roughly 300 bytes inside the EPROM — well above TinyOS's own RAM variables — pointing
+      <code>0005h</code> directly at the BDOS would send every program's stack crashing down through
+      TinyOS.
+    </p>
+    <p>
+      Voyager solves this cleanly with a <strong>Trampoline</strong>: a single 3-byte <code>JMP</code>
+      instruction placed at the true TPA ceiling (just below TinyOS's ~256-byte variable area).
+      Location <code>0005h</code> jumps to the Trampoline, which bounces immediately into TinyOS's
+      real BDOS entry. Applications see the exact right TPA ceiling, and every BDOS call lands where
+      it belongs. Direct BIOS calls via <code>0000h</code> are similarly layered cleanly on top of
+      TinyOS's BDOS handlers.
+    </p>
+
+    <div class="diagram-panel">
+      <svg viewBox="0 0 820 330" role="img" aria-label="64K Memory Map showing TinyOS in high EPROM, variable area, Trampoline at TPA ceiling, 62976-byte TPA, and low-memory CP/M vectors at 0000h and 0005h">
+        <defs>
+          <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--cyan-bright)"/>
+          </marker>
+          <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)"/>
+          </marker>
+        </defs>
+
+        <!-- Memory Stack -->
+        <rect x="60" y="18" width="370" height="72" rx="6" fill="var(--cyan-soft)" stroke="var(--cyan)" stroke-width="2"/>
+        <text x="78" y="42" fill="var(--text-strong)" font-size="14" font-weight="700">TinyOS Kernel (~1.1 KB in 2K EPROM)</text>
+        <text x="78" y="62" fill="var(--cyan-bright)" font-family="var(--font-mono)" font-size="12">BDOS Entry (~+300 bytes into EPROM)</text>
+        <text x="78" y="80" fill="var(--muted)" font-size="11.5">Top of 64K address space (e.g., F000h–F7FFh or F800h–FFFFh)</text>
+
+        <rect x="60" y="96" width="370" height="36" rx="5" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <text x="78" y="119" fill="var(--text)" font-size="13" font-weight="600">TinyOS Variables &amp; Buffers (~256 Bytes)</text>
+
+        <rect x="60" y="138" width="370" height="38" rx="5" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2"/>
+        <text x="78" y="162" fill="var(--amber)" font-family="var(--font-mono)" font-size="13" font-weight="700">TRAMPOLINE: JMP TinyOS_BDOS  &larr; True TPA Ceiling</text>
+
+        <rect x="60" y="182" width="370" height="84" rx="6" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2"/>
+        <text x="78" y="212" fill="var(--text-strong)" font-size="15" font-weight="700">Transient Program Area (TPA)</text>
+        <text x="78" y="234" fill="var(--green)" font-family="var(--font-mono)" font-size="13" font-weight="700">62,976 Bytes Available (0100h &rarr; Trampoline)</text>
+        <text x="78" y="254" fill="var(--muted)" font-size="11.5">Standard CP/M 2.2 .COM programs run unmodified; stack grows down safely</text>
+
+        <rect x="60" y="272" width="370" height="44" rx="5" fill="var(--surface-2)" stroke="var(--border-strong)"/>
+        <text x="78" y="291" fill="var(--text-strong)" font-family="var(--font-mono)" font-size="12">0005h: JMP TRAMPOLINE   (BDOS vector + TPA size)</text>
+        <text x="78" y="308" fill="var(--muted)" font-family="var(--font-mono)" font-size="12">0000h: JMP WARM_BOOT    (Program exit + BIOS table)</text>
+
+        <!-- Call Path Arrows on Right -->
+        <path d="M 432 287 L 535 287 L 535 162 L 436 162" fill="none" stroke="var(--amber)" stroke-width="2.2" marker-end="url(#arr-a)"/>
+        <text x="548" y="220" fill="var(--amber)" font-size="12.5" font-weight="700">1. App reads 0005h</text>
+        <text x="548" y="238" fill="var(--muted)" font-size="11.5">Sees true TPA ceiling,</text>
+        <text x="548" y="254" fill="var(--muted)" font-size="11.5">sets stack safely below</text>
+        <text x="548" y="270" fill="var(--muted)" font-size="11.5">TinyOS variables.</text>
+
+        <path d="M 432 150 L 535 150 L 535 58 L 436 58" fill="none" stroke="var(--cyan-bright)" stroke-width="2.2" marker-end="url(#arr-t)"/>
+        <text x="548" y="96" fill="var(--cyan-bright)" font-size="12.5" font-weight="700">2. Trampoline bounces</text>
+        <text x="548" y="114" fill="var(--muted)" font-size="11.5">Transfers control into</text>
+        <text x="548" y="130" fill="var(--muted)" font-size="11.5">TinyOS BDOS in EPROM.</text>
+      </svg>
+      <p class="diagram-caption">
+        Separating the reported TPA ceiling from the EPROM BDOS entry lets TinyOS stay in ROM while preserving full CP/M 2.2 compatibility.
+      </p>
+    </div>
+
+    <p>
+      For systems booting from an existing CP/M setup before an EPROM is burned, Voyager also supports a
+      TSR-style relocatable build (<code>TinyOS12D</code>) that loads at <code>0100h</code>, copies itself
+      to high RAM, and transfers control. Once burned into EPROM (<code>TinyOS13</code>), relocation
+      disappears completely — the kernel sits at its final address from power-on.
+    </p>
+  </section>
+
+  <section id="teensy">
+    <h2>2. The Teensy 4.1 Hardware Bridge</h2>
+    <p>
+      Mounted directly on the S-100 Voyager 1 board, a <strong>Teensy 4.1</strong> (600 MHz ARM Cortex-M7)
+      acts as the dedicated bridge between the two worlds:
+    </p>
+    <ul>
+      <li><strong>S-100 Side:</strong> Talks directly to the board's 2-port (or 4-port CompuPro Interfacer-style) parallel register interface through 5V&harr;3.3V bus transceivers.</li>
+      <li><strong>PC Side:</strong> Exchanges 64-byte <strong>USB RawHID</strong> packets with <code>VeejerCon</code>. No virtual COM port driver headaches — RawHID works cleanly out of the box.</li>
+      <li><strong>Deliberate Simplicity:</strong> The firmware runs a single, deterministic polling loop with no interrupts or scheduler races. When TinyOS is waiting for commands, the Teensy listens to the PC; once a user program launches on the 8080/Z80, the Teensy also polls the S-100 side for outgoing BDOS, console, or color-display packets.</li>
+    </ul>
+
+    <div class="callout amber">
+      <div class="callout-title">Console I/O &amp; Hardware Escape Hatches</div>
+      <p>
+        By design, Voyager routes console characters through the parallel port and USB to the PC console
+        so an S-100 computer needs <em>no</em> serial board or local terminal at all. Because per-character
+        round-trip feel matters to vintage users, Bob Bell also wired <strong>two RS-232 serial ports</strong>
+        directly onto the Voyager 1 board (driven by the Teensy 4.1 through on-board level shifters).
+        If a user ever prefers a local terminal, either a Teensy-hosted serial console or a classic native
+        S-100 serial card can be used while Voyager continues handling file storage and program loading.
+      </p>
+    </div>
+  </section>
+
+  <section id="archipelago">
+    <h2>3. The Host PC Archipelago</h2>
+    <p>
+      On the PC, Voyager is not a single monolithic executable. It is organized as an
+      <strong>Archipelago</strong> — a collection of cooperating, independent peer processes ("islands")
+      that each own their own responsibilities and windows:
+    </p>
+
+    <div class="card-grid-2">
+      <div class="card">
+        <span class="card-tag cyan">Island 1</span>
+        <h3><code>DriveTk_C</code> — Front End &amp; Memory Map</h3>
+        <p>The C++ Ousterhout front end providing the Tcl/Tk control surface, file browser, scripted command execution, command log, and the live 64K opcode-colored Memory Map.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag green">Island 2</span>
+        <h3><code>VeejerCon</code> — Console &amp; Hardware Link</h3>
+        <p>Owns all USB RawHID traffic to the Teensy, translates TinyOS BDOS calls into ordinary PC file I/O, hosts the live CP/M console window, and routes Altair color spans to the display.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">Island 3</span>
+        <h3><code>ColDispProc</code> — 24-Bit Color Display</h3>
+        <p>A dedicated high-resolution Win32 display window (up to 1024&times;1024, 24-bit color) that receives tiles and color spans from both the Altair (via <code>VeejerCon</code>) and <code>RetRendProc</code>.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag cyan">Island 4</span>
+        <h3><code>RetRendProc</code> — Retro Render Process</h3>
+        <p>A tiled rendering engine island connected to the front end and display via shared memory, supporting viewport clears, camera/viewing commands, and polygon rendering experiments.</p>
+      </div>
+    </div>
+
+    <h3>Peer-to-Peer IPC — No Master Process</h3>
+    <p>
+      Islands communicate through <strong>Named Shared Memory Sections</strong> (for data structures) and
+      <strong>Named Shared Events</strong> (for synchronization). Every participating island creates the
+      named objects on startup; whichever process arrives second automatically joins the existing section.
+      There is no master process, no owner, and no required startup order — new islands can be added
+      without restructuring existing ones.
+    </p>
+  </section>
+
+  <section id="ousterhout">
+    <h2>4. The Ousterhout Front End (Why C++, Not "Written in Tcl")</h2>
+    <p>
+      <strong>Voyager is written in C++</strong> (with a small C boundary strictly where required to link
+      with the Tcl C library). <code>DriveTk_C</code> follows the classic <strong>Ousterhout front-end</strong>
+      architecture familiar from professional EDA tools:
+    </p>
+    <ul>
+      <li>The C++ application embeds the Tcl interpreter and registers its own native commands into it.</li>
+      <li>The Tk GUI sits on top of that command vocabulary rather than beside it. Pressing any button simply issues a command — there is no privileged private path hidden behind the UI.</li>
+      <li>Anything you can click in the GUI can also be typed interactively in the Tcl console or automated from a script.</li>
+    </ul>
+
+    <div class="callout">
+      <div class="callout-title">Managing Complexity</div>
+      <p>
+        Across all four layers — S-100 EPROM, Teensy firmware, USB packet bridge, and PC Archipelago —
+        Voyager follows one guiding engineering principle: <em>the art of subtraction</em>. Every subsystem
+        must remain small enough to fit cleanly in an engineer's head. Complexity is added only where
+        genuinely required, and interfaces are partitioned cleanly (for example, command opcodes are grouped
+        by target machine — Altair, Teensy, or Host — so every layer can route on a single byte).
+      </p>
+    </div>
+  </section>
+
+  <section id="multi-cpu">
+    <h2>5. Universal Multi-CPU S-100 Architecture</h2>
+    <p>
+      Today, Voyager runs on <strong>8080 and Z80</strong> S-100 systems. Because the Voyager 1 board
+      only requires two standard 8-bit S-100 I/O addresses (Status and Data) and allows its on-board
+      64K RAM/EPROM to be jumpered off, the <em>exact same unmodified hardware</em> can serve 16- and
+      32-bit IEEE-696 processor boards too. Click any processor below to inspect how the bus path maps:
+    </p>
+
+    <div class="arch-explorer">
+      <div class="arch-controls">
+        <span class="arch-controls-label">Target CPU Path:</span>
+        <button type="button" class="arch-btn active" id="btn-all" onclick="selectCPU('all')">All CPUs (Overview)</button>
+        <button type="button" class="arch-btn" id="btn-8080" onclick="selectCPU('8080')">8080 / Z80 (Active Today)</button>
+        <button type="button" class="arch-btn" id="btn-8086" onclick="selectCPU('8086')">8086 / 286 / 386</button>
+        <button type="button" class="arch-btn" id="btn-68k" onclick="selectCPU('68k')">Motorola 68000</button>
+        <button type="button" class="arch-btn" id="btn-pdp11" onclick="selectCPU('pdp11')">DEC J-11 / PDP-11</button>
+      </div>
+
+      <div class="cpu-grid">
+        <div class="cpu-card active" id="card-8080" onclick="selectCPU('8080')">
+          <div class="cpu-tag">8-Bit S-100 · Working Today</div>
+          <div class="cpu-title">8080 / Z80 CPU Board</div>
+          <div class="cpu-meta">
+            <strong>OS Target:</strong> CP/M 2.2<br>
+            <strong>Hook:</strong> <code>CALL 0005h</code><br>
+            <strong>Stub:</strong> TinyOS-80 (~1.1 KB)<br>
+            <strong>Bus I/O:</strong> Direct <code>IN</code> / <code>OUT</code>
+          </div>
+        </div>
+
+        <div class="cpu-card active" id="card-8086" onclick="selectCPU('8086')">
+          <div class="cpu-tag">16/32-Bit IEEE-696 · Concept</div>
+          <div class="cpu-title">8086 / 286 / 386 Board</div>
+          <div class="cpu-meta">
+            <strong>OS Target:</strong> CP/M-86 / MS-DOS<br>
+            <strong>Hook:</strong> <code>INT E0h</code> / <code>INT 21h</code><br>
+            <strong>Stub:</strong> TinyOS-86 (~1.5 KB)<br>
+            <strong>Bus I/O:</strong> <code>IN AL,DX</code> / <code>OUT DX,AL</code>
+          </div>
+        </div>
+
+        <div class="cpu-card active" id="card-68k" onclick="selectCPU('68k')">
+          <div class="cpu-tag">16/32-Bit IEEE-696 · Concept</div>
+          <div class="cpu-title">Motorola 68000 Board</div>
+          <div class="cpu-meta">
+            <strong>OS Target:</strong> CP/M-68K<br>
+            <strong>Hook:</strong> <code>TRAP #2</code> / <code>TRAP #3</code><br>
+            <strong>Stub:</strong> TinyOS-68K (~1.5 KB)<br>
+            <strong>Bus I/O:</strong> MMIO Window &rarr; <code>sINP/sOUT</code>
+          </div>
+        </div>
+
+        <div class="cpu-card active" id="card-pdp11" onclick="selectCPU('pdp11')">
+          <div class="cpu-tag">16-Bit DEC S-100 · Concept</div>
+          <div class="cpu-title">DEC J-11 (PDP-11) Board</div>
+          <div class="cpu-meta">
+            <strong>OS Target:</strong> RT-11 / UNIX<br>
+            <strong>Hook:</strong> <code>EMT xxx</code> Trap<br>
+            <strong>Stub:</strong> TinyOS-11 (~1.5 KB)<br>
+            <strong>Bus I/O:</strong> I/O Page &rarr; <code>sINP/sOUT</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="bus-bar">
+        <div class="bus-title">IEEE-696 / S-100 BACKPLANE — ONLY 2 I/O ADDRESSES USED (STATUS &amp; DATA)</div>
+        <div class="bus-sub">Signals: sINP | sOUT | A0–A7 | DI0–DI7 | DO0–DO7 | pDBIN | pWR* | PHANTOM*</div>
+      </div>
+
+      <div class="explorer-lower">
+        <div class="card" style="margin:0;">
+          <span class="card-tag green">Unchanged Hardware + Native Host Folders</span>
+          <h3>S-100 Voyager 1 Board &rarr; Host PC</h3>
+          <p>
+            Channel 0 parallel interface + Teensy 4.1 (600 MHz ARM Cortex-M7) bridge any S-100 CPU
+            to ordinary Windows/Linux host directories — zero floppies or CF cards required:
+          </p>
+          <div class="folder-row">
+            <span class="folder-pill active" id="dir-8080">Voyager/CPM_80/</span>
+            <span class="folder-pill active" id="dir-8086">Voyager/CPM_86_DOS/</span>
+            <span class="folder-pill active" id="dir-68k">Voyager/CPM_68K/</span>
+            <span class="folder-pill active" id="dir-pdp11">Voyager/PDP11_RT11/</span>
+          </div>
+        </div>
+
+        <div class="inspector-box">
+          <div class="inspector-label">Architecture Inspector</div>
+          <div class="inspector-title" id="insp-title">Universal Multi-CPU Overview</div>
+          <table class="spec-mini">
+            <tr><td>CPU Target</td><td id="spec-cpu">8080, Z80, 8086/286/386, 68000, DEC J-11</td></tr>
+            <tr><td>System Call Hook</td><td id="spec-trap">CALL 0005h / INT E0h / TRAP #2 / EMT</td></tr>
+            <tr><td>S-100 Bus Cycle</td><td id="spec-bus">Standard 8-bit I/O (sINP &amp; sOUT on A0–A7)</td></tr>
+            <tr><td>On-Board Memory</td><td id="spec-mem">64K Active (8080/Z80) or Disabled (16/32-Bit)</td></tr>
+            <tr><td>TinyOS Stub Size</td><td id="spec-size">~1.1 KB (8080/Z80) to ~1.5 KB</td></tr>
+          </table>
+          <p id="insp-note" style="font-size:0.84rem; color:var(--muted); margin:0.75rem 0 0;">
+            Every S-100 CPU board — even memory-mapped processors like the 68000 and J-11 — decodes an I/O window to assert <code>sINP</code> and <code>sOUT</code>. Because CP/M-80, CP/M-86, and CP/M-68K share identical BDOS function numbers, a tiny trap stub gives any CPU instant console I/O and native PC storage.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="roadmap">
+    <h2>6. Looking Ahead — Roadmap</h2>
+    <div class="card-grid-2">
+      <div class="card">
+        <span class="card-tag green">Community Requested</span>
+        <h3>Physical Floppy Disk Bridge</h3>
+        <p>Native, convenient bidirectional transfer between ordinary PC files and real physical floppy drives inside an S-100 machine — helpful even for users who stay primarily on classic CP/M.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag cyan">Cross-Platform</span>
+        <h3>Linux Host Port</h3>
+        <p>Replacing the Windows Named Shared Memory and Named Event primitives with clean POSIX equivalents so the entire Host Archipelago runs natively on Linux.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">Future Hardware</span>
+        <h3>Voyager 2 — Dual-Ported RAM "Turbo Mode"</h3>
+        <p>A future Rev 2 concept that time-multiplexes on-board RAM between the 8080/Z80 and the Teensy 4.1, letting the Teensy burst whole blocks into S-100 memory directly while staying 100% backward-compatible with Rev 1.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag cyan">Research Concept</span>
+        <h3>In-Teensy Shadow Machine</h3>
+        <p>Exploring an optional 8080 simulator inside the Teensy 4.1 itself to host utility services or a user's own CP/M environment without consuming S-100 RAM.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <strong>Voyager S-100</strong> &middot; Software &amp; architecture by <strong>Rick Fadden</strong> &middot; S-100 Voyager 1 hardware by <strong>Bob Bell</strong>.
+    </div>
+    <div class="footer-links">
+      <a href="index.html">Overview</a>
+      <a href="hardware.html">Rev 1 Hardware</a>
+      <a href="graphics.html">Color Display</a>
+      <a href="getting-started.html">Setup Guide</a>
+      <a href="loaner.html">Loaner Program</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var specs = {
+    all: {
+      title: "Universal Multi-CPU Overview",
+      cpu: "8080, Z80, 8086/286/386, 68000, DEC J-11",
+      trap: "CALL 0005h / INT E0h / TRAP #2 / EMT",
+      bus: "Standard 8-bit I/O (sINP & sOUT on A0–A7)",
+      mem: "64K Active (8080/Z80) or Disabled (16/32-Bit)",
+      size: "~1.1 KB (8080/Z80) to ~1.5 KB",
+      note: "Every S-100 CPU board — even memory-mapped processors like the 68000 and J-11 — decodes an I/O window to assert <code>sINP</code> and <code>sOUT</code>. Because CP/M-80, CP/M-86, and CP/M-68K share identical BDOS function numbers, a tiny trap stub gives any CPU instant console I/O and native PC storage."
+    },
+    '8080': {
+      title: "8080 / Z80 — Active Production Target",
+      cpu: "Intel 8080 (2 MHz) / Zilog Z80 (4–10+ MHz)",
+      trap: "CALL 0005h (BDOS Entry) + BIOS Vector Table",
+      bus: "Direct IN / OUT -> Asserts sINP & sOUT",
+      mem: "On-board 64K SRAM & 2K/4K/8K EPROM Active",
+      size: "~1,100 Bytes (TinyOS in EPROM or high RAM)",
+      note: "<strong>Working today</strong> on classic S-100 hardware. TinyOS intercepts standard CP/M 2.2 <code>CALL 0005h</code> requests and forwards console I/O, native file operations, and 24-bit color span calls across the Teensy bridge."
+    },
+    '8086': {
+      title: "8086 / 286 / 386 — IEEE-696 16-Bit Path",
+      cpu: "Intel 8086/87, 80186, 80286, 80386 S-100 Boards",
+      trap: "INT E0h (CP/M-86 BDOS) or INT 21h (MS-DOS)",
+      bus: "IN AL, DX / OUT DX, AL -> sINP & sOUT",
+      mem: "Voyager 64K RAM/ROM Disabled (Uses 16-Bit Bus RAM)",
+      size: "~1.5 KB (Bootstrapped via small CPU boot ROM)",
+      note: "CP/M-86 preserves the same BDOS function numbering as CP/M 2.2. A small bootstrap in the CPU board's ROM can pull TinyOS-86 over the Voyager parallel port straight into fast 16-bit system RAM."
+    },
+    '68k': {
+      title: "Motorola 68000 — Memory-Mapped I/O Window",
+      cpu: "Motorola MC68000 / 68010 S-100 Boards",
+      trap: "TRAP #2 (CP/M-68K BDOS: Func in D0, Param in D1)",
+      bus: "MOVE.B to I/O Window -> Asserts sINP & sOUT",
+      mem: "Voyager 64K RAM/ROM Disabled (Full 68K RAM Space)",
+      size: "~1.5 KB (Hooks Exception Vectors 34 & 35)",
+      note: "Although the 68000 has no separate I/O instructions, S-100 68000 CPU boards decode a 64K memory window that asserts <code>sINP</code> and <code>sOUT</code>. To the Voyager 1 board, a 68000 byte move looks identical to an 8080 port access."
+    },
+    'pdp11': {
+      title: "DEC J-11 (PDP-11) — I/O Page Bridge",
+      cpu: "DEC DCJ11 / LSI-11 S-100 Processor Boards",
+      trap: "EMT xxx (Emulator Trap at Octal Vector 000030)",
+      bus: "MOVB to Upper I/O Page -> Asserts sINP & sOUT",
+      mem: "Voyager 64K RAM/ROM Disabled (Uses J-11 RAM)",
+      size: "~1.5 KB (Translates EMT Calls to Voyager Packets)",
+      note: "S-100 J-11 boards map a slice of the PDP-11 upper I/O Page directly to the S-100 I/O bus. Hooking the <code>EMT</code> vector gives a newly built J-11 board immediate console and host file access on day one."
+    }
+  };
+
+  window.selectCPU = function (id) {
+    var ids = ['8080', '8086', '68k', 'pdp11'];
+    document.querySelectorAll('.arch-btn').forEach(function (b) { b.classList.remove('active'); });
+    var btn = document.getElementById('btn-' + id);
+    if (btn) btn.classList.add('active');
+
+    ids.forEach(function (k) {
+      var card = document.getElementById('card-' + k);
+      var dir = document.getElementById('dir-' + k);
+      if (id === 'all' || id === k) {
+        card.classList.add('active');
+        card.classList.remove('dimmed');
+        dir.classList.add('active');
+      } else {
+        card.classList.remove('active');
+        card.classList.add('dimmed');
+        dir.classList.remove('active');
+      }
+    });
+
+    var s = specs[id];
+    document.getElementById('insp-title').textContent = s.title;
+    document.getElementById('spec-cpu').textContent = s.cpu;
+    document.getElementById('spec-trap').textContent = s.trap;
+    document.getElementById('spec-bus').textContent = s.bus;
+    document.getElementById('spec-mem').textContent = s.mem;
+    document.getElementById('spec-size').textContent = s.size;
+    document.getElementById('insp-note').innerHTML = s.note;
+  };
+})();
+</script>
+</body>
+</html>

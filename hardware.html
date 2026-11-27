@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rev 1 Hardware &amp; Configuration Guide — Voyager S-100</title>
+  <meta name="description" content="Hardware overview and complete DIP switch and jumper reference for Bob Bell's Rev 1 S-100 Voyager 1 board.">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/site.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">V1</span>
+      <span>Voyager <span class="brand-sub">S-100</span></span>
+    </a>
+    <div class="nav-wrap">
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="hardware.html" class="active">Rev 1 Hardware</a>
+        <a href="graphics.html">Color Display</a>
+        <a href="getting-started.html">Setup Guide</a>
+        <a href="loaner.html">Loaner Program</a>
+      </nav>
+      <button type="button" class="theme-btn" id="theme-toggle">Light Mode</button>
+      <button type="button" class="menu-btn" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <span class="eyebrow">Hardware Reference · Rev 1 Board</span>
+    <h1>S-100 Voyager 1 Board &amp; Configuration Guide</h1>
+    <p class="lead">
+      Designed by <strong>Bob Bell</strong>, the S-100 Voyager 1 board combines 64K SRAM, a configurable
+      2K/4K/8K EPROM socket, a Teensy 4.1 parallel-to-USB bridge, and dual RS-232 serial ports on a
+      single S-100 card. Below is the complete Rev 1 DIP switch and jumper reference for board builders
+      and testers.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#worked-configs">Jump to Worked Configurations</a>
+      <button type="button" class="btn" onclick="window.print()">Print Reference Sheet</button>
+      <a class="btn" href="getting-started.html">Next: Software Bring-Up &rarr;</a>
+    </div>
+  </section>
+
+  <nav class="jump-bar" aria-label="On this page">
+    <a href="#overview">Board Capabilities</a>
+    <a href="#eprom">EPROM (Wait, S2, S3, Size)</a>
+    <a href="#ram">RAM (S5)</a>
+    <a href="#teensy-ports">Teensy Ports (S6)</a>
+    <a href="#jumpers">Board Jumpers</a>
+    <a href="#worked-configs">Worked Configurations</a>
+  </nav>
+
+  <section id="overview">
+    <h2>Board Capabilities at a Glance</h2>
+    <div class="card-grid-2">
+      <div class="card">
+        <span class="card-tag cyan">Memory</span>
+        <h3>64K SRAM + Flexible EPROM</h3>
+        <p>Full 64K of on-board RAM (using either a 128K chip with half active or 32K chips) plus an EPROM socket supporting 2K, 4K, or 8K parts (2716/2816, 2732, 2764/2864). Both RAM and EPROM can be independently disabled for gradual bring-up or 16/32-bit systems.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag green">Interface</span>
+        <h3>Teensy 4.1 + Dual RS-232</h3>
+        <p>CompuPro Interfacer-style 2-port or 4-port parallel register interface bridged to a 600 MHz Teensy 4.1 (USB RawHID to PC), plus two RS-232 serial ports with on-board voltage level shifters.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">Bus Compatibility</span>
+        <h3>Altair, IMSAI &amp; IEEE-696</h3>
+        <p>Works on original Altair 8800 and IMSAI 8080 backplanes as well as full IEEE-696 systems, with or without a physical front panel, and supports 8V regulated or 5V direct backplanes.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag cyan">Documentation Note</span>
+        <h3>Schematics &amp; BOM</h3>
+        <p>Full Rev 1 schematics, BOM, and assembly notes are shared directly with Rev 1 loaner and kit builders. This page serves as the day-to-day bench configuration reference.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Switch &amp; Jumper Convention Throughout This Guide</div>
+      <p>
+        A <strong>closed</strong> DIP switch is <span class="pill pill-on">ON</span>, which is electrically
+        equivalent to installing a jumper. An open switch is <span class="pill pill-off">OFF</span>.
+      </p>
+    </div>
+  </section>
+
+  <section id="eprom">
+    <h2>1. EPROM Configuration</h2>
+
+    <h3>1.1 EPROM Wait-States</h3>
+    <p>Thermometer-coded: close switches sequentially starting from switch 1 upward.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Wait-States</th><th>Switches Closed (ON)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>No wait states</td><td>All OFF</td></tr>
+          <tr><td>1 wait state</td><td><code>1</code></td></tr>
+          <tr><td>2 wait states</td><td><code>1, 2</code></td></tr>
+          <tr><td>3 wait states</td><td><code>1, 2, 3</code></td></tr>
+          <tr><td>4 – 7 wait states</td><td><code>1</code> through <code>N</code> closed sequentially</td></tr>
+          <tr><td>8 wait states</td><td>All eight (<code>1 – 8</code>) closed</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>1.2 EPROM Base Address (S2)</h3>
+    <p><strong>All switches OFF disables the EPROM.</strong> Closing a switch enables the EPROM inside the corresponding <strong>8K memory block</strong>, which is then narrowed by S3 (EPROM Base Plus).</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Switch (S2)</th><th>8K Memory Block</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>1</code></td><td><code>0000h – 1FFFh</code></td><td></td></tr>
+          <tr><td><code>2</code></td><td><code>2000h – 3FFFh</code></td><td></td></tr>
+          <tr><td><code>3</code></td><td><code>4000h – 5FFFh</code></td><td></td></tr>
+          <tr><td><code>4</code></td><td><code>6000h – 7FFFh</code></td><td></td></tr>
+          <tr><td><code>5</code></td><td><code>8000h – 9FFFh</code></td><td>Example: base 8000h</td></tr>
+          <tr><td><code>6</code></td><td><code>A000h – BFFFh</code></td><td></td></tr>
+          <tr><td><code>7</code></td><td><code>C000h – DFFFh</code></td><td></td></tr>
+          <tr><td><code>8</code></td><td><code>E000h – FFFFh</code></td><td>Used for top-of-memory TinyOS (e.g., F000h)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>1.3 EPROM Base Plus (S3)</h3>
+    <p>
+      <strong>All switches OFF disables the EPROM.</strong> Each closed switch enables a <strong>1K segment</strong>
+      within the 8K window chosen by S2, acting as an adder to the 8K base address.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>S3 Switches Closed (with S2 = <code>8</code>, Base <code>E000h</code>)</th><th>1K Offsets Added</th><th>Resulting EPROM Range</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>1</code></td><td><code>+0000h</code></td><td><code>E000h – E3FFh</code> (1K)</td></tr>
+          <tr><td><code>1, 2</code></td><td><code>+0000h, +0400h</code></td><td><code>E000h – E7FFh</code> (2K)</td></tr>
+          <tr><td><code>5, 6</code></td><td><code>+1000h, +1400h</code></td><td><strong><code>F000h – F7FFh</code> (2K)</strong></td></tr>
+          <tr><td><code>5, 6, 7, 8</code></td><td><code>+1000h … +1C00h</code></td><td><strong><code>F000h – FFFFh</code> (4K)</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:0.9rem; color:var(--muted);">
+      <strong>Alignment tip:</strong> Keep multi-kilobyte EPROMs naturally aligned within the 8K window — for a 2K part use pairs <code>1+2</code>, <code>3+4</code>, <code>5+6</code>, or <code>7+8</code>; for a 4K part use <code>1–4</code> or <code>5–8</code> — so low address lines map linearly through the chip.
+    </p>
+
+    <h3>1.4 EPROM Chip Size Jumper</h3>
+    <p>Adapts socket pinout differences across 2K, 4K, and 8K EPROM/EEPROM devices.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>EPROM / EEPROM Device</th><th>Jumper Setting</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>8K</strong> — 2764 or 2864 class</td><td>Jumper <strong>1 to 2</strong></td></tr>
+          <tr><td><strong>2K or 4K</strong> — 2716, 2732, or 2816 class</td><td>Jumper <strong>2 to 3</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="ram">
+    <h2>2. On-Board RAM Configuration (S5)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Switch (S5)</th><th>OFF</th><th>ON</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>1</code></td><td>32K RAM chips</td><td><strong>128K RAM chip</strong> (64K used — standard Rev 1 build)</td></tr>
+          <tr><td><code>2</code></td><td><strong>RAM Enabled</strong></td><td>RAM Disabled</td></tr>
+          <tr><td><code>3</code></td><td><em>Not used</em></td><td><em>Not used</em></td></tr>
+          <tr><td><code>4</code></td><td>Phantom Disabled</td><td><strong>Phantom Enabled</strong> (recommended)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="teensy-ports">
+    <h2>3. Teensy Parallel Port Configuration (S6)</h2>
+
+    <div class="callout amber">
+      <div class="callout-title">Rev 1 Silkscreen Note on S6</div>
+      <p>
+        On the Rev 1 PCB, the second line of the S6 switch title is reversed — read it as
+        <strong>OFF / ON</strong> matching the markings molded on the physical DIP switch body itself.
+        The <strong>switch 10</strong> silkscreen label is also reversed; follow the table below.
+      </p>
+    </div>
+
+    <h3>Switch 10 — Port Enable</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Switch 10 Position</th><th>Effect</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="pill pill-off">OFF</span></td><td>Teensy I/O ports <strong>disabled</strong></td></tr>
+          <tr><td><span class="pill pill-on">ON</span></td><td>Teensy I/O ports <strong>enabled</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Switches 9 through 3 — Base I/O Port Address</h3>
+    <p>
+      <strong>Inverted bit encoding:</strong> set a switch <strong>OFF for a 1</strong> and
+      <strong>ON for a 0</strong>. Switch <code>9</code> is the most significant bit (A7).
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Switch</th><th>9 (A7)</th><th>8 (A6)</th><th>7 (A5)</th><th>6 (A4)</th><th>5 (A3)</th><th>4 (A2)</th><th>3 (A1)</th><th>Resulting Base</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Example: <code>70h</code></strong> (<code>0111 00xx</code>)</td>
+            <td>ON (0)</td><td>OFF (1)</td><td>OFF (1)</td><td>OFF (1)</td><td>ON (0)</td><td>ON (0)</td><td>ON (0)</td>
+            <td><code>70h – 73h</code></td>
+          </tr>
+          <tr>
+            <td><strong>Standard: <code>40h</code></strong> (<code>0100 00xx</code>)</td>
+            <td>ON (0)</td><td><strong>OFF (1)</strong></td><td>ON (0)</td><td>ON (0)</td><td>ON (0)</td><td>ON (0)</td><td>ON (0)</td>
+            <td><strong><code>40h – 43h</code></strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Switches 2 &amp; 1 — Port Mode &amp; Data/Status Order</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Switch</th><th>ON</th><th>OFF</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>2</code> (Port Mode)</td>
+            <td><strong>Four-port mode</strong> — CompuPro Interfacer layout: Data on <code>base+0</code> (mirrored at <code>+2</code>), Status on <code>base+3</code> (mirrored at <code>+1</code>)</td>
+            <td><strong>Two-port mode</strong> — Data on <code>base+0</code>, Status on <code>base+1</code> (no mirrored addresses)</td>
+          </tr>
+          <tr>
+            <td><code>1</code> (Data/Status Swap)</td>
+            <td><strong>Normal</strong> — Data on base (even), Status on base+1 (odd)</td>
+            <td>Swapped — Status on even, Data on odd (rarely needed)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="jumpers">
+    <h2>4. Board Jumpers</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Jumper</th><th>Setting / Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>DOR to 45</strong></td>
+            <td>Install to route the <strong>Data Out Ready (DOR)</strong> status bit to Teensy pin 45.</td>
+          </tr>
+          <tr>
+            <td><strong>Reg Bypass</strong></td>
+            <td>Leave <strong>removed</strong> for standard 8V S-100 backplanes. Install <em>only</em> to bypass the on-board voltage regulator on a 5V-bus system.</td>
+          </tr>
+          <tr>
+            <td><strong>Original Front Panel Installed?</strong></td>
+            <td>
+              <strong>YES</strong> — when an original Altair, IMSAI, or similar front panel is installed (routes <code>MWRT</code> to RAM write logic).<br>
+              <strong>NO</strong> — when no original front panel is present (isolates <code>MWRT</code> to prevent floating-high issues).
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Alternate MWRITE</strong></td>
+            <td>Reserved workaround option — <strong>leave unjumpered</strong> for standard builds.</td>
+          </tr>
+          <tr>
+            <td><strong>IEEE-696 Extra Board Grounds</strong></td>
+            <td>Install <em>only</em> if full IEEE-696 grounding on S-100 pins <code>20</code>, <code>53</code>, and <code>70</code> is specifically required.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout rose">
+      <div class="callout-title">Front Panel Warning — IEEE-696 Extra Board Grounds</div>
+      <p>
+        <strong>Do not install the IEEE-696 Extra Board Grounds jumpers in a system with a classic front panel.</strong>
+        Most Altair/IMSAI front panels will not operate properly if one or more of pins 20, 53, or 70 are grounded.
+      </p>
+    </div>
+  </section>
+
+  <section id="worked-configs">
+    <h2>5. Worked Rev 1 Configurations</h2>
+    <p>
+      Use these two tested configurations to bring up a newly built board step by step: first verifying
+      the Teensy link with memory disabled alongside your existing system, then enabling Voyager's
+      on-board 64K RAM and 2K EPROM.
+    </p>
+
+    <div class="card-grid-2">
+      <div class="card">
+        <span class="card-tag cyan">Configuration 1</span>
+        <h3>First Power-Up (RAM &amp; EPROM Disabled)</h3>
+        <p>Safe bring-up configuration when testing the Teensy I/O path inside an existing S-100 machine that already supplies its own RAM/EPROM (such as an FDC+ system).</p>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table>
+            <tbody>
+              <tr><td>EPROM Base (S2)</td><td><strong>All OFF</strong></td></tr>
+              <tr><td>EPROM Base Plus (S3)</td><td><strong>All OFF</strong></td></tr>
+              <tr><td>RAM S5 Sw 2 (Enable)</td><td><strong>ON</strong> (RAM disabled)</td></tr>
+              <tr><td>RAM S5 Sw 1 (Chip)</td><td>ON (128K chip)</td></tr>
+              <tr><td>RAM S5 Sw 4 (Phantom)</td><td>ON (Phantom enabled)</td></tr>
+              <tr><td>Teensy S6 Sw 10</td><td><strong>ON</strong> (ports enabled)</td></tr>
+              <tr><td>Teensy S6 Sw 9–3</td><td>All ON except Sw 8 OFF &rarr; <strong><code>40h</code></strong></td></tr>
+              <tr><td>Teensy S6 Sw 2</td><td>Per chosen mode (2-port or 4-port)</td></tr>
+              <tr><td>Original Front Panel?</td><td><strong>YES</strong> (if installed)</td></tr>
+              <tr><td>IEEE-696 Extra Grounds</td><td><strong>Not installed</strong></td></tr>
+              <tr><td>Reg Bypass</td><td>Not installed (8V bus)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="card-tag green">Configuration 2</span>
+        <h3>2K EPROM at <code>F000h</code> + On-Board 64K RAM</h3>
+        <p>Full Voyager memory configuration placing a 2K TinyOS EPROM at <code>F000h–F7FFh</code> (just below an FDC+ EPROM at <code>F800h</code> if present) with on-board 64K RAM active.</p>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table>
+            <tbody>
+              <tr><td>EPROM Base (S2)</td><td>Sw <strong>8 ON</strong>, all others OFF</td></tr>
+              <tr><td>EPROM Base Plus (S3)</td><td>Sw <strong>5 &amp; 6 ON</strong>, all others OFF</td></tr>
+              <tr><td>EPROM Chip Size</td><td>Jumper <strong>2 to 3</strong> (2716 / 2816)</td></tr>
+              <tr><td>EPROM Wait-States</td><td>All OFF to start</td></tr>
+              <tr><td>RAM S5 Sw 2 (Enable)</td><td><strong>OFF</strong> (RAM enabled)</td></tr>
+              <tr><td>RAM S5 Sw 1 (Chip)</td><td>ON (128K chip)</td></tr>
+              <tr><td>RAM S5 Sw 4 (Phantom)</td><td>ON (Phantom enabled)</td></tr>
+              <tr><td>Teensy S6 &amp; Jumpers</td><td>Same as Configuration 1</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.84rem; margin:0.75rem 0 0;">
+          <em>Note:</em> For a 4K EPROM covering the entire top 4K (<code>F000h–FFFFh</code>), close S3 switches <strong>5, 6, 7, and 8</strong> instead.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <strong>Voyager S-100</strong> &middot; Software &amp; architecture by <strong>Rick Fadden</strong> &middot; S-100 Voyager 1 hardware by <strong>Bob Bell</strong>.
+    </div>
+    <div class="footer-links">
+      <a href="index.html">Overview</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="graphics.html">Color Display</a>
+      <a href="getting-started.html">Setup Guide</a>
+      <a href="loaner.html">Loaner Program</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

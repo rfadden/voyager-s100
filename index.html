@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voyager — Modern PC-Bridged OS for S-100 Computers</title>
+  <meta name="description" content="Voyager replaces CP/M on 8080 and Z80 S-100 computers with a 1.1 KB EPROM kernel backed by a modern PC file system, console, and 24-bit color display.">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/site.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">V1</span>
+      <span>Voyager <span class="brand-sub">S-100</span></span>
+    </a>
+    <div class="nav-wrap">
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="index.html" class="active">Overview</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="hardware.html">Rev 1 Hardware</a>
+        <a href="graphics.html">Color Display</a>
+        <a href="getting-started.html">Setup Guide</a>
+        <a href="loaner.html">Loaner Program</a>
+      </nav>
+      <button type="button" class="theme-btn" id="theme-toggle">Light Mode</button>
+      <button type="button" class="menu-btn" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <span class="eyebrow">S-100 / IEEE-696 · 8080 &amp; Z80</span>
+    <h1>Real Vintage Silicon. Modern PC Storage, Console &amp; Color Graphics.</h1>
+    <p class="lead">
+      <strong>Voyager</strong> is an operating system and S-100 interface board for 8080 and Z80 machines —
+      Altair 8800, IMSAI 8080, and IEEE-696 systems. It runs a tiny ~1.1 KB kernel (<code>TinyOS</code>) in EPROM
+      on the vintage computer while an attached PC provides ordinary native files, the console,
+      scripting, and even a live 24-bit color display.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="architecture.html">Explore the Architecture</a>
+      <a class="btn" href="hardware.html">Rev 1 Board &amp; Switches</a>
+      <a class="btn btn-green" href="loaner.html">Community Loaner Program</a>
+    </div>
+  </section>
+
+  <section class="stats-strip" aria-label="Key specifications">
+    <div class="stat-card">
+      <div class="stat-value">~1.1 KB</div>
+      <div class="stat-label">TinyOS kernel size in a 2K EPROM — no CP/M resident in RAM</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">62,976 B</div>
+      <div class="stat-label">Available TPA for standard CP/M 2.2 programs loading at <code>0100h</code></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">0 Disks</div>
+      <div class="stat-label">Reads &amp; writes ordinary PC files directly — no floppy images</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">24-Bit</div>
+      <div class="stat-label">1024&times;1024 color graphics driven straight from 8080/Z80 programs</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What Voyager Does — In Plain English</h2>
+    <p>
+      Most ways of bringing up a classic S-100 computer revolve around recreating 1970s mass storage:
+      physical floppy drives, floppy controllers, CF adapters, or serial disk servers serving emulated
+      CP/M disk images. Voyager takes a different path. It turns an Altair or IMSAI into a
+      <strong>diskless workstation</strong>.
+    </p>
+    <p>
+      Think of a virtual machine turned inside out. In a conventional emulator, your PC provides the
+      files, windows, and terminal — and also fakes the CPU. In Voyager, your PC still provides the
+      file system, console, GUI, and color display, <strong>but the CPU is real vintage silicon sitting in
+      your S-100 chassis</strong>. Every instruction executes on your actual 8080 or Z80, and the front
+      panel lights show real execution.
+    </p>
+
+    <div class="callout">
+      <div class="callout-title">CP/M 2.2 Compatible — Without CP/M in Memory</div>
+      <p>
+        Standard CP/M 2.2 <code>.COM</code> programs run unmodified under Voyager. There is no CCP, no resident BDOS,
+        and no BIOS occupying RAM. When an application makes a system call at <code>0005h</code>, <code>TinyOS</code>
+        packages the request across the parallel port to the host PC, which performs the file or console
+        operation directly against ordinary folders on your hard drive.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>System at a Glance</h2>
+    <div class="diagram-panel">
+      <svg viewBox="0 0 960 320" role="img" aria-label="Voyager three-tier architecture: S-100 Vintage Computer linked via the S-100 Voyager 1 Board and Teensy 4.1 over USB RawHID to the Host PC Archipelago">
+        <defs>
+          <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--cyan-bright)"/>
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--green)"/>
+          </marker>
+        </defs>
+
+        <!-- Tier 1: S-100 Machine -->
+        <rect x="16" y="24" width="258" height="272" rx="10" fill="var(--bg-subtle)" stroke="var(--amber)" stroke-width="2"/>
+        <text x="34" y="52" fill="var(--amber)" font-family="var(--font-mono)" font-size="11" font-weight="700">S-100 CHASSIS</text>
+        <text x="34" y="75" fill="var(--text-strong)" font-size="16" font-weight="700">Vintage 8080 / Z80</text>
+
+        <rect x="32" y="94" width="226" height="54" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="44" y="116" fill="var(--text-strong)" font-size="13" font-weight="700">Unmodified CP/M 2.2 Apps</text>
+        <text x="44" y="135" fill="var(--muted)" font-size="11.5">62,976-byte TPA · Real CPU &amp; Front Panel</text>
+
+        <rect x="32" y="160" width="226" height="54" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="44" y="182" fill="var(--cyan-bright)" font-size="13" font-weight="700">TinyOS (~1.1 KB EPROM)</text>
+        <text x="44" y="201" fill="var(--muted)" font-size="11.5">Trampoline + BDOS/BIOS Stub</text>
+
+        <rect x="32" y="226" width="226" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="44" y="248" fill="var(--text-strong)" font-size="13" font-weight="700">Zero Disk Hardware Needed</text>
+        <text x="44" y="266" fill="var(--muted)" font-size="11.5">No floppy drives, controllers, or disk images</text>
+
+        <!-- Arrow 1: Parallel Port -->
+        <line x1="276" y1="160" x2="342" y2="160" stroke="var(--cyan-bright)" stroke-width="2.5" marker-start="url(#arrow-cyan)" marker-end="url(#arrow-cyan)"/>
+        <text x="309" y="144" text-anchor="middle" fill="var(--cyan-bright)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">2-Port</text>
+        <text x="309" y="180" text-anchor="middle" fill="var(--muted)" font-family="var(--font-mono)" font-size="10">S-100 I/O</text>
+
+        <!-- Tier 2: Voyager 1 Board -->
+        <rect x="346" y="24" width="244" height="272" rx="10" fill="var(--bg-subtle)" stroke="var(--cyan)" stroke-width="2"/>
+        <text x="364" y="52" fill="var(--cyan-bright)" font-family="var(--font-mono)" font-size="11" font-weight="700">S-100 INTERFACE CARD</text>
+        <text x="364" y="75" fill="var(--text-strong)" font-size="16" font-weight="700">Voyager 1 Board (Rev 1)</text>
+
+        <rect x="362" y="94" width="212" height="54" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="374" y="116" fill="var(--text-strong)" font-size="13" font-weight="700">64K SRAM + EPROM Socket</text>
+        <text x="374" y="135" fill="var(--muted)" font-size="11.5">2K / 4K / 8K EPROM · Altair &amp; IEEE-696</text>
+
+        <rect x="362" y="160" width="212" height="54" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="374" y="182" fill="var(--cyan-bright)" font-size="13" font-weight="700">Teensy 4.1 (600 MHz MCU)</text>
+        <text x="374" y="201" fill="var(--muted)" font-size="11.5">Parallel-to-USB RawHID Packet Bridge</text>
+
+        <rect x="362" y="226" width="212" height="52" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="374" y="248" fill="var(--text-strong)" font-size="13" font-weight="700">Dual RS-232 Serial Ports</text>
+        <text x="374" y="266" fill="var(--muted)" font-size="11.5">Optional local terminal escape hatches</text>
+
+        <!-- Arrow 2: USB RawHID -->
+        <line x1="592" y1="160" x2="658" y2="160" stroke="var(--green)" stroke-width="2.5" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)"/>
+        <text x="625" y="144" text-anchor="middle" fill="var(--green)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">USB RawHID</text>
+        <text x="625" y="180" text-anchor="middle" fill="var(--muted)" font-family="var(--font-mono)" font-size="10">64-Byte Pkts</text>
+
+        <!-- Tier 3: Host PC Archipelago -->
+        <rect x="662" y="24" width="282" height="272" rx="10" fill="var(--bg-subtle)" stroke="var(--green)" stroke-width="2"/>
+        <text x="680" y="52" fill="var(--green)" font-family="var(--font-mono)" font-size="11" font-weight="700">HOST PC ARCHIPELAGO (C++)</text>
+        <text x="680" y="75" fill="var(--text-strong)" font-size="16" font-weight="700">Cooperating Peer Processes</text>
+
+        <rect x="678" y="92" width="250" height="44" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="690" y="111" fill="var(--cyan-bright)" font-size="12.5" font-weight="700">DriveTk_C</text>
+        <text x="765" y="111" fill="var(--muted)" font-size="11.5">Ousterhout GUI &amp; Memory Map</text>
+        <text x="690" y="128" fill="var(--muted)" font-size="11">C++ core + embedded Tcl/Tk command surface</text>
+
+        <rect x="678" y="144" width="250" height="44" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="690" y="163" fill="var(--green)" font-size="12.5" font-weight="700">VeejerCon</text>
+        <text x="765" y="163" fill="var(--muted)" font-size="11.5">Console, Files &amp; USB Link</text>
+        <text x="690" y="180" fill="var(--muted)" font-size="11">Native PC folders + CP/M terminal window</text>
+
+        <rect x="678" y="196" width="250" height="44" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="690" y="215" fill="var(--amber)" font-size="12.5" font-weight="700">ColDispProc</text>
+        <text x="778" y="215" fill="var(--muted)" font-size="11.5">24-Bit Color Display</text>
+        <text x="690" y="232" fill="var(--muted)" font-size="11">1024&times;1024 color spans from Altair C/ASM</text>
+
+        <rect x="678" y="248" width="250" height="36" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="690" y="270" fill="var(--violet)" font-size="12.5" font-weight="700">RetRendProc</text>
+        <text x="780" y="270" fill="var(--muted)" font-size="11.5">Tiled Retro Renderer Island</text>
+      </svg>
+      <p class="diagram-caption">
+        Every tier does what it is best at: the 8080/Z80 runs real programs at full TPA, the Teensy 4.1 bridges the parallel port to USB, and cooperating C++ processes on the PC handle files, console I/O, inspection, and color graphics.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Explore Voyager</h2>
+    <div class="card-grid">
+      <a class="card card-link" href="architecture.html">
+        <span class="card-tag cyan">Deep Dive</span>
+        <h3>System Architecture</h3>
+        <p>How TinyOS's trampoline delivers a 62,976-byte TPA, how the C++ Host Archipelago coordinates peer processes, and the multi-CPU S-100 vision.</p>
+        <span class="card-more">Read architecture &rarr;</span>
+      </a>
+
+      <a class="card card-link" href="hardware.html">
+        <span class="card-tag">Builders &amp; Bring-Up</span>
+        <h3>Rev 1 Hardware &amp; Switches</h3>
+        <p>Bob Bell's S-100 Voyager 1 board overview plus the complete printable DIP switch and jumper reference for Rev 1 bring-up.</p>
+        <span class="card-more">View hardware guide &rarr;</span>
+      </a>
+
+      <a class="card card-link" href="graphics.html">
+        <span class="card-tag green">New Capabilities</span>
+        <h3>24-Bit Color Display &amp; Tools</h3>
+        <p>Drive a 1024&times;1024 24-bit color window directly from 8080/Z80 programs, and inspect all 64K of RAM live with the opcode-colored Memory Map.</p>
+        <span class="card-more">Explore visual tools &rarr;</span>
+      </a>
+
+      <a class="card card-link" href="getting-started.html">
+        <span class="card-tag cyan">Step-by-Step</span>
+        <h3>Software Setup &amp; Bring-Up</h3>
+        <p>Installing Tcl/Tk 8.6.1, verifying PC-to-Teensy communication with <code>testmess</code>, and loading your first CP/M program from a PC folder.</p>
+        <span class="card-more">Open setup guide &rarr;</span>
+      </a>
+
+      <a class="card card-link" href="loaner.html">
+        <span class="card-tag green">Community</span>
+        <h3>Rev 1 Loaner Program</h3>
+        <p>Interested in building or testing a Voyager 1 board? Learn how our small community loaner batch works and how to connect on the Google Groups.</p>
+        <span class="card-more">See loaner program &rarr;</span>
+      </a>
+
+      <div class="card">
+        <span class="card-tag">What You Need</span>
+        <h3>Minimal Requirements</h3>
+        <p>1. An S-100 computer with an 8080 or Z80 CPU.<br>
+           2. A built Rev 1 S-100 Voyager 1 board (with Teensy 4.1).<br>
+           3. A Windows PC with Tcl/Tk 8.6.1 64-bit (Linux port planned).</p>
+        <span class="card-more" style="color:var(--muted);">No floppy drive or controller needed</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Project Philosophy &amp; Posture</h2>
+    <p>
+      Voyager is a hobby project shared with the vintage S-100 community. It is offered as a clean
+      alternative — never a mandate to replace CP/M. Experienced CP/M users who love their disk setups
+      have no reason to change unless they want to explore something new, while newcomers inheriting an
+      Altair or IMSAI can get a working machine running in minutes without hunting down disk drives and
+      controllers.
+    </p>
+    <p>
+      Because the community is small, every builder's experience and feature suggestion directly shapes
+      where Voyager goes next — including planned support for native physical floppy disk bridging and
+      a Linux host port.
+    </p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <strong>Voyager S-100</strong> &middot; Software &amp; architecture by <strong>Rick Fadden</strong> &middot; S-100 Voyager 1 hardware by <strong>Bob Bell</strong>.
+    </div>
+    <div class="footer-links">
+      <a href="architecture.html">Architecture</a>
+      <a href="hardware.html">Rev 1 Hardware</a>
+      <a href="getting-started.html">Setup Guide</a>
+      <a href="loaner.html">Loaner Program &amp; Contact</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

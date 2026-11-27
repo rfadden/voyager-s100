@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>24-Bit Color Display &amp; Visual Tools — Voyager S-100</title>
+  <meta name="description" content="24-bit 1024x1024 color graphics driven directly from 8080/Z80 programs, live 64K opcode-colored Memory Map, and the Retro Render island.">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/site.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">V1</span>
+      <span>Voyager <span class="brand-sub">S-100</span></span>
+    </a>
+    <div class="nav-wrap">
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="hardware.html">Rev 1 Hardware</a>
+        <a href="graphics.html" class="active">Color Display</a>
+        <a href="getting-started.html">Setup Guide</a>
+        <a href="loaner.html">Loaner Program</a>
+      </nav>
+      <button type="button" class="theme-btn" id="theme-toggle">Light Mode</button>
+      <button type="button" class="menu-btn" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <span class="eyebrow">Visual Capabilities</span>
+    <h1>24-Bit Color Display &amp; Live Memory Visualization</h1>
+    <p class="lead">
+      Because Voyager's host PC is an equal partner in an extensible Archipelago, an 8080 or Z80
+      program isn't limited to an 80&times;24 monochrome terminal. Voyager adds a live 1024&times;1024
+      24-bit color display driven straight from vintage CPU code, alongside an interactive 64K
+      opcode-colored Memory Map.
+    </p>
+  </section>
+
+  <nav class="jump-bar" aria-label="On this page">
+    <a href="#coldisp">24-Bit Color Display (ColDispProc)</a>
+    <a href="#memmap">Live 64K Memory Map</a>
+    <a href="#retrend">Retro Render Island (RetRendProc)</a>
+  </nav>
+
+  <section id="coldisp">
+    <h2>1. 24-Bit Color Graphics From a Real 8080 / Z80</h2>
+    <p>
+      <code>ColDispProc</code> is a dedicated native Win32 display island in the Voyager Archipelago.
+      Through Voyager's extended User BDOS calls, standard C or assembly programs executing on the
+      vintage 8080/Z80 can emit <strong>24-bit RGB Color Spans</strong> directly across the parallel
+      port and USB RawHID link to the PC display window.
+    </p>
+
+    <div class="diagram-panel">
+      <svg viewBox="0 0 920 220" role="img" aria-label="Color Span pipeline from an 8080/Z80 C program through TinyOS, Teensy 4.1, VeejerCon, and shared memory to ColDispProc, alongside RetRendProc">
+        <defs>
+          <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--cyan-bright)"/>
+          </marker>
+          <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--violet)"/>
+          </marker>
+        </defs>
+
+        <!-- Altair C program -->
+        <rect x="16" y="30" width="170" height="86" rx="8" fill="var(--surface-2)" stroke="var(--amber)" stroke-width="2"/>
+        <text x="30" y="54" fill="var(--amber)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">S-100 8080 / Z80</text>
+        <text x="30" y="76" fill="var(--text-strong)" font-size="14" font-weight="700">C / ASM Program</text>
+        <text x="30" y="96" fill="var(--muted)" font-size="11.5">User BDOS Color Span</text>
+
+        <line x1="188" y1="73" x2="234" y2="73" stroke="var(--cyan-bright)" stroke-width="2.2" marker-end="url(#arr-g)"/>
+
+        <!-- Teensy -->
+        <rect x="238" y="30" width="160" height="86" rx="8" fill="var(--surface-2)" stroke="var(--cyan)" stroke-width="2"/>
+        <text x="252" y="54" fill="var(--cyan-bright)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">VOYAGER 1 BOARD</text>
+        <text x="252" y="76" fill="var(--text-strong)" font-size="14" font-weight="700">Teensy 4.1</text>
+        <text x="252" y="96" fill="var(--muted)" font-size="11.5">64-Byte USB RawHID</text>
+
+        <line x1="400" y1="73" x2="446" y2="73" stroke="var(--cyan-bright)" stroke-width="2.2" marker-end="url(#arr-g)"/>
+
+        <!-- VeejerCon -->
+        <rect x="450" y="30" width="175" height="86" rx="8" fill="var(--surface-2)" stroke="var(--green)" stroke-width="2"/>
+        <text x="464" y="54" fill="var(--green)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">HOST ISLAND</text>
+        <text x="464" y="76" fill="var(--text-strong)" font-size="14" font-weight="700">VeejerCon</text>
+        <text x="464" y="96" fill="var(--muted)" font-size="11.5">Decodes Span &rarr; Shared Mem</text>
+
+        <!-- RetRendProc -->
+        <rect x="450" y="138" width="175" height="66" rx="8" fill="var(--surface-2)" stroke="var(--violet)" stroke-width="2"/>
+        <text x="464" y="160" fill="var(--violet)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">RENDER ISLAND</text>
+        <text x="464" y="180" fill="var(--text-strong)" font-size="13.5" font-weight="700">RetRendProc</text>
+        <text x="464" y="196" fill="var(--muted)" font-size="11">Tiled Polygon / Viewport Output</text>
+
+        <!-- Arrows into ColDispProc -->
+        <line x1="627" y1="73" x2="684" y2="96" stroke="var(--cyan-bright)" stroke-width="2.2" marker-end="url(#arr-g)"/>
+        <line x1="627" y1="171" x2="684" y2="146" stroke="var(--violet)" stroke-width="2.2" marker-end="url(#arr-p)"/>
+
+        <!-- ColDispProc -->
+        <rect x="688" y="38" width="216" height="156" rx="10" fill="var(--bg-subtle)" stroke="var(--cyan-bright)" stroke-width="2.5"/>
+        <text x="704" y="64" fill="var(--cyan-bright)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">COLOR DISPLAY ISLAND</text>
+        <text x="704" y="88" fill="var(--text-strong)" font-size="16" font-weight="700">ColDispProc</text>
+        <text x="704" y="112" fill="var(--muted)" font-size="12">&bull; Up to 1024 &times; 1024 canvas</text>
+        <text x="704" y="132" fill="var(--muted)" font-size="12">&bull; True 24-bit RGB color</text>
+        <text x="704" y="152" fill="var(--muted)" font-size="12">&bull; Spans up to 32 &times; 32 pixels</text>
+        <text x="704" y="172" fill="var(--muted)" font-size="12">&bull; Persistent visual scratchpad</text>
+      </svg>
+      <p class="diagram-caption">
+        Both real S-100 programs (via <code>VeejerCon</code>) and the host-side <code>RetRendProc</code> renderer stream color regions into the same shared-memory display window.
+      </p>
+    </div>
+
+    <div class="card-grid-2">
+      <div class="card">
+        <span class="card-tag cyan">Canvas &amp; Spans</span>
+        <h3>1024 &times; 1024 Full-Color Workspace</h3>
+        <p>
+          Programs can address coordinates across the full 1K &times; 1K display space using compact
+          Color Span primitives (up to 32 &times; 32 pixels per span) — supporting both constant-color
+          fills and multi-pixel color regions without overwhelming the 8080/Z80 bus.
+        </p>
+      </div>
+      <div class="card">
+        <span class="card-tag green">Design Approach</span>
+        <h3>A Color Engineering Notebook</h3>
+        <p>
+          Rather than wiping the window on every program start, <code>ColDispProc</code> behaves like a
+          persistent color engineering notebook: graphics experiments draw directly over the canvas and
+          remain visible side by side until you explicitly clear the display from the front end.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="memmap">
+    <h2>2. Live 64K Opcode-Colored Memory Map</h2>
+    <p>
+      Built directly into <code>DriveTk_C</code>, the <strong>Memory Map</strong> turns all 65,536 bytes
+      of your S-100 system's address space into an instant visual diagnostic. Each 256-byte page is
+      rendered as one horizontal row in a 256 &times; 256 byte image:
+    </p>
+    <ul>
+      <li><strong>Orientation:</strong> Low memory (<code>0000h</code>) starts at the bottom-left and high memory (<code>FFFFh</code>) ends at the top-right. Page <code>01h</code> (where CP/M programs load) is the second row from the bottom, and <code>TinyOS</code> appears as a clean band near the top.</li>
+      <li><strong>Independent Scaling:</strong> Scale X and Y independently from 1&times; to 4&times; (rendering in just a few milliseconds).</li>
+      <li><strong>Live Hover Inspector:</strong> Moving your mouse over any pixel immediately displays the exact hex address, byte value, status, and Intel 8080 instruction group.</li>
+    </ul>
+
+    <h3>Opcode-Group Color Palette</h3>
+    <p>
+      Every byte is colored as if it were an Intel 8080 opcode, with brightness scaling smoothly across
+      each instruction group — making machine code, text buffers, tables, cleared RAM, and erased EPROM
+      visually unmistakable at a single glance:
+    </p>
+
+    <div class="swatch-grid">
+      <div class="swatch">
+        <span class="swatch-dot" style="background:#3b82f6;"></span>
+        <div>
+          <div class="swatch-name">Data Transfer</div>
+          <div class="swatch-desc">Blue · MOV, MVI, LXI, LDA, STA</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <span class="swatch-dot" style="background:#22c55e;"></span>
+        <div>
+          <div class="swatch-name">Arithmetic</div>
+          <div class="swatch-desc">Green · ADD, SUB, INR, DAD</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <span class="swatch-dot" style="background:#eab308;"></span>
+        <div>
+          <div class="swatch-name">Logical</div>
+          <div class="swatch-desc">Yellow · ANA, ORA, CMP, rotates</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <span class="swatch-dot" style="background:#ef4444;"></span>
+        <div>
+          <div class="swatch-name">Branch</div>
+          <div class="swatch-desc">Red · JMP, CALL, RET, RST</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <span class="swatch-dot" style="background:#d946ef;"></span>
+        <div>
+          <div class="swatch-name">Stack, I/O &amp; Control</div>
+          <div class="swatch-desc">Magenta · PUSH, POP, IN, OUT</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <span class="swatch-dot" style="background:#64748b;"></span>
+        <div>
+          <div class="swatch-name">Undefined Opcodes</div>
+          <div class="swatch-desc">Gray · 12 unused 8080 codes</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <span class="swatch-dot" style="background:#000000;"></span>
+        <div>
+          <div class="swatch-name"><code>00h</code> (Zero RAM)</div>
+          <div class="swatch-desc">Black · Cleared memory</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <span class="swatch-dot" style="background:#ffffff;"></span>
+        <div>
+          <div class="swatch-name"><code>FFh</code> (Empty ROM)</div>
+          <div class="swatch-desc">White · Erased EPROM / bus pull-up</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="retrend">
+    <h2>3. Retro Render Island (<code>RetRendProc</code>)</h2>
+    <p>
+      As a demonstration of the Archipelago's extensibility, Voyager also integrates
+      <code>RetRendProc</code> — a standalone tiled rendering island controlled from the front end's
+      Rend Console. Using shared memory and screen tiling (64&times;64 tiles for viewport clears and
+      8&times;8 spans for rendering), it shares <code>ColDispProc</code> cleanly with the S-100 hardware
+      path and supports scriptable viewing, camera, background, and animation sequence commands.
+    </p>
+
+    <div class="callout">
+      <div class="callout-title">Gallery &amp; Live Demo Screenshots Coming Soon</div>
+      <p>
+        Interactive graphics demos running on real 8080/Z80 hardware are actively being expanded. Real
+        screenshots of the 24-bit Color Display, the 64K Memory Map, and photos of the Rev 1 S-100
+        Voyager 1 board will be added to this page in upcoming updates.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <strong>Voyager S-100</strong> &middot; Software &amp; architecture by <strong>Rick Fadden</strong> &middot; S-100 Voyager 1 hardware by <strong>Bob Bell</strong>.
+    </div>
+    <div class="footer-links">
+      <a href="index.html">Overview</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="hardware.html">Rev 1 Hardware</a>
+      <a href="getting-started.html">Setup Guide</a>
+      <a href="loaner.html">Loaner Program</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Software Setup &amp; First Bring-Up — Voyager S-100</title>
+  <meta name="description" content="Step-by-step Windows installation, Teensy USB RawHID verification, and first bring-up guide for Rev 1 S-100 Voyager 1 board builders.">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/site.js"></script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">V1</span>
+      <span>Voyager <span class="brand-sub">S-100</span></span>
+    </a>
+    <div class="nav-wrap">
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="hardware.html">Rev 1 Hardware</a>
+        <a href="graphics.html">Color Display</a>
+        <a href="getting-started.html" class="active">Setup Guide</a>
+        <a href="loaner.html">Loaner Program</a>
+      </nav>
+      <button type="button" class="theme-btn" id="theme-toggle">Light Mode</button>
+      <button type="button" class="menu-btn" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <span class="eyebrow">Getting Started · Windows Host</span>
+    <h1>Software Installation &amp; First Bring-Up</h1>
+    <p class="lead">
+      A practical bring-up checklist for Rev 1 S-100 Voyager 1 board builders and loaner testers.
+      You can verify the entire PC-to-Teensy USB RawHID link on your bench even before inserting the
+      board into an S-100 chassis.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#first-run">8-Step Bring-Up Checklist</a>
+      <a class="btn" href="hardware.html">Rev 1 DIP Switch Reference</a>
+    </div>
+  </section>
+
+  <section id="prereqs">
+    <h2>1. Prerequisites</h2>
+    <div class="card-grid">
+      <div class="card">
+        <span class="card-tag cyan">Host PC</span>
+        <h3>Windows + Tcl/Tk 8.6.1</h3>
+        <p>A Windows PC with <strong>Tcl/Tk 8.6.1 (64-bit)</strong> installed. Accept the installer's default directory (<code>C:\Tcl</code>). A native Linux port is on the roadmap.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag green">Software Bundle</span>
+        <h3>Voyager Binaries &amp; Firmware</h3>
+        <p>The Voyager host executables (<code>DriveTk_C.exe</code>, <code>VeejerCon.exe</code>, <code>ColDispProc.exe</code>), Tcl UI scripts, Teensy firmware (<code>DriveAltair1.ino</code>), and TinyOS images are provided directly to Rev 1 participants.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag">Teensy Diagnostics</span>
+        <h3>Arduino IDE / Serial Monitor</h3>
+        <p>Keep the Arduino Serial Monitor open alongside Voyager during initial bring-up so you can view live telemetry and microsecond timing dumps from the Teensy 4.1.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="first-run">
+    <h2>2. First Bring-Up &amp; PC-to-Teensy Verification</h2>
+    <p>
+      Before testing S-100 bus traffic, run through this quick sequence to confirm that
+      <code>DriveTk_C</code>, <code>VeejerCon</code>, and your Teensy 4.1 are communicating cleanly:
+    </p>
+
+    <ol class="step-list">
+      <li>
+        <div class="step-title">Install Tcl/Tk 8.6.1 64-bit</div>
+        Run the Tcl/Tk 8.6.1 64-bit installer and accept the default destination of <code>C:\Tcl</code>.
+      </li>
+      <li>
+        <div class="step-title">Open the Arduino Serial Monitor</div>
+        Connect the Teensy 4.1 over USB and open the Arduino Serial Monitor first. Leave it open — this is your window into what the Teensy firmware is doing.
+      </li>
+      <li>
+        <div class="step-title">Launch <code>DriveTk_C.exe</code></div>
+        The Voyager front-end GUI appears alongside a smaller Tcl console window (which accepts any Voyager command or custom Tcl script interactively).
+      </li>
+      <li>
+        <div class="step-title">Click <code>Start VC</code></div>
+        Launches <code>VeejerCon.exe</code> as a separate peer process and opens its own console window.
+      </li>
+      <li>
+        <div class="step-title">Resize the <code>VeejerCon</code> console window right away</div>
+        Enlarge the <code>VeejerCon</code> console window manually so status confirmations, packet traces, and CP/M program output are easy to read.
+      </li>
+      <li>
+        <div class="step-title">Click <code>OpenHID</code></div>
+        Opens the 64-byte USB RawHID connection to the Teensy 4.1. Verify the connection confirmation message in the <code>VeejerCon</code> console.
+      </li>
+      <li>
+        <div class="step-title">Click <code>Trace: ON</code></div>
+        Enables verbose trace reporting on both <code>VeejerCon</code> and the Teensy so packet activity is visible during testing.
+      </li>
+      <li>
+        <div class="step-title">Run the communication check: <code>testmess 10 1</code></div>
+        Type <code>testmess 10 1</code> into the <strong>Manual Command Input</strong> field at the top of the button panel and press Enter. Ten echoed 64-byte packets should return from the Teensy and print in the <code>VeejerCon</code> console.
+      </li>
+    </ol>
+
+    <div class="callout green">
+      <div class="callout-title">Success Criteria</div>
+      <p>
+        When <code>testmess 10 1</code> prints ten clean packet dumps in <code>VeejerCon</code>, your
+        entire PC &harr; shared-memory &harr; USB RawHID &harr; Teensy 4.1 pipeline is verified end to end.
+        Turn <code>Trace: OFF</code> afterward before running normal programs so verbose packet dumps don't
+        slow down console output.
+      </p>
+    </div>
+
+    <div class="callout amber">
+      <div class="callout-title">Two Important Habits During Bring-Up</div>
+      <ul>
+        <li><strong>Always press <code>Stop VC</code> before reflashing or resetting the Teensy.</strong> If the Teensy resets while RawHID is open, <code>VeejerCon</code> will drop unexpectedly. Stop <code>VeejerCon</code> first, upload your updated Teensy firmware, then click <code>Start VC</code> and <code>OpenHID</code> again.</li>
+        <li><strong>Press <code>Stop VC</code> before closing Voyager.</strong> Because <code>DriveTk_C</code> and <code>VeejerCon</code> are independent peer processes, clicking <code>Exit</code> in the GUI closes only <code>DriveTk_C</code> — stop <code>VeejerCon</code> explicitly when you finish a session.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="commands">
+    <h2>3. Understanding Commands &amp; Essential Controls</h2>
+    <p>
+      Every button in the Voyager GUI is simply a convenience wrapper around a registered command —
+      which is echoed into the green log panel each time you click it. You can type any command by hand
+      in either the <strong>Manual Command Input</strong> bar or the full <strong>Tcl console</strong>
+      (where you can also run <code>source myscript.tcl</code> to add your own scripted procedures).
+    </p>
+
+    <h3>How <code>testmess</code> Works</h3>
+    <pre><code>testmess &lt;count&gt; &lt;timeout_ms&gt;
+# Example:
+testmess 10 1</code></pre>
+    <p>
+      <code>&lt;count&gt;</code> tells the Teensy how many 64-byte packets to echo <em>back</em> to
+      <code>VeejerCon</code> in response to a single outbound test packet. Pass <code>1</code> for
+      <code>&lt;timeout_ms&gt;</code> (a 1 ms send timeout). Make sure <code>Trace: ON</code> is active
+      so the returned packets print in the console.
+    </p>
+
+    <h3>Quick Button Reference</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Control</th><th>Scope</th><th>What It Does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>Start VC</code> / <code>Stop VC</code></td><td>Host</td><td>Starts or cleanly stops the <code>VeejerCon</code> peer process.</td></tr>
+          <tr><td><code>OpenHID</code></td><td>Host &harr; Teensy</td><td>Opens the USB RawHID link to the Teensy 4.1 (run after <code>Start VC</code>).</td></tr>
+          <tr><td><code>Trace: ON</code> / <code>OFF</code></td><td>Host &amp; Teensy</td><td>Toggles diagnostic verbosity (<code>Verbose 1</code> / <code>Verbose 0</code>) on both sides. Keep OFF during normal runs.</td></tr>
+          <tr><td><code>Dump Timers</code></td><td>Teensy</td><td>Dumps the Teensy's last 100 microsecond-timestamped events to the Arduino Serial Monitor.</td></tr>
+          <tr><td><code>Send Msg</code></td><td>Host IPC</td><td>Proof-of-life test of the <code>DriveTk_C</code> &rarr; <code>VeejerCon</code> shared-memory channel.</td></tr>
+          <tr><td><code>Load to Altair</code></td><td>S-100 + TinyOS</td><td>Double-click a <code>.COM</code>, <code>.HEX</code>, or <code>.BIN</code> file in the Host Directories panel, then click to load it directly into the S-100 TPA.</td></tr>
+          <tr><td><code>Run 0x0100</code></td><td>S-100 + TinyOS</td><td>Starts execution of the program currently loaded in the TPA, with console I/O appearing in <code>VeejerCon</code>.</td></tr>
+          <tr><td><code>Clear Log</code> / <code>Exit</code></td><td>Front End</td><td>Clears the green command log or exits <code>DriveTk_C</code> (remember to press <code>Stop VC</code> too).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="next">
+    <h2>4. Moving On to Your S-100 Chassis</h2>
+    <p>
+      Once your PC-to-Teensy link passes <code>testmess 10 1</code>:
+    </p>
+    <ol>
+      <li>Configure your Rev 1 DIP switches and jumpers using <a href="hardware.html#worked-configs">Configuration 1 (First Power-Up)</a> if bringing the board up alongside existing RAM/EPROM, or <a href="hardware.html#worked-configs">Configuration 2 (2K EPROM at F000h + On-Board 64K RAM)</a> for standalone Voyager operation.</li>
+      <li>Boot TinyOS from EPROM (or load the relocatable TSR image from an existing CP/M setup during testing).</li>
+      <li>Select any CP/M 2.2 <code>.COM</code> program in an ordinary folder on your PC, click <code>Load to Altair</code>, then click <code>Run 0x0100</code> — and watch your vintage CPU run directly against your PC's file system.</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <strong>Voyager S-100</strong> &middot; Software &amp; architecture by <strong>Rick Fadden</strong> &middot; S-100 Voyager 1 hardware by <strong>Bob Bell</strong>.
+    </div>
+    <div class="footer-links">
+      <a href="index.html">Overview</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="hardware.html">Rev 1 Hardware</a>
+      <a href="graphics.html">Color Display</a>
+      <a href="loaner.html">Loaner Program</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
